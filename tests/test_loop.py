@@ -23,17 +23,14 @@ def tool_block(id, name, input):
 def reply(*blocks, stop_reason):
     return NS(stop_reason=stop_reason, content=list(blocks))
 
-"""
-test_no_tool_call:
-    fake = FakeLLM([ reply(text_block("1HSG is 2.0 Å."), stop_reason="end_turn") ])
+
+def test_no_tool_call(): # test if the model response rightaway without the need for tool call
+    fake = FakeLLM([reply(text_block("1HSG is 2.0 Å."), stop_reason="end_turn") ])
     result = run_agent("What is the resolution of 1HSG?", llm=fake,
                        tools={}, schemas=[], max_steps=5, verbose=False)
-    assert status is "done"
-    assert answer is "1HSG is 2.0 Å."
-    assert steps == 1
-    assert the fake was called exactly once
-    assert the first message the fake saw is the user question
-"""
-
-def test_no_tool_call():
-    fake = FakeLLM()
+    assert result["status"] == "done" # no problems
+    assert result["answer"] == "1HSG is 2.0 Å." # model's response
+    assert result["steps"] == 1 # one call, one step
+    assert len(fake.calls) == 1 # assert that llm was called exactly ones
+    assert fake.calls[0][0][0] == {"role": "user",                 # fake calls
+                                   "content": "What is the resolution of 1HSG?"}
